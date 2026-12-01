@@ -1252,7 +1252,7 @@
             <span class="badge-pill">${p.category}</span>
             <h3 class="prod-title">${p.title}</h3>
             <p class="prod-desc">${p.desc}</p>
-                                                           <-- stock  badge -->                             
+                                                           <!-- stock  badge --!>                             
                                ${stockHtml}
                                
             <div class="price-action-row">
@@ -1728,7 +1728,7 @@ async function saveOrderToFirebase(paymentId, customer) {
       createdAt: fb.serverTimestamp()
     });
     
-    <-- Auto-reduce stock when an order is saved -->
+   // <!-- Auto-reduce stock when an order is saved --!> 
       
     const matchedProd = PRODUCTS.find((item) => item.title === currentOrder.productName);
       if (matchedProd && window.stockByProduct) {
