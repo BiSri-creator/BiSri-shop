@@ -560,7 +560,23 @@
       font-size: 0.92rem;
       color: var(--ink-muted);
     }
-
+/* Amazon / Blinkit Style Stock Indicators */
+    .stock-status {
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: -0.2rem;
+    }
+    .stock-in { color: #15803d; }       /* Green: In Stock */
+    .stock-low { color: #c2410c; }      /* Blinkit/Amazon Amber-Red: Only X left */
+    .stock-out { color: #b91c1c; }      /* Red: Out of Stock */
+    .btn-disabled {
+      opacity: 0.45;
+      pointer-events: none;
+      filter: grayscale(1);
+    }
     .price-action-row {
       display: flex;
       align-items: center;
@@ -987,14 +1003,17 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
     import {
-      getFirestore,
-      collection,
-      addDoc,
-      query,
-      orderBy,
-      onSnapshot,
-      serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+    getFirestore,
+    collection,
+    doc,
+    addDoc,
+    setDoc,
+    increment,
+    query,
+    orderBy,
+    onSnapshot,
+    serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
     // =========================================================================
     // 1. PASTE YOUR FIREBASE CONFIG HERE (from Firebase Console -> Project Settings)
@@ -1128,7 +1147,7 @@
         ]
       }
     ];
-
+    window.PRODUCTS = PRODUCTS;
     // Initialize Firebase safely (falls back gracefully until you paste your keys)
     let db = null;
     const isFirebaseConfigured = FIREBASE_CONFIG.apiKey !== "PASTE_YOUR_API_KEY";
@@ -1150,7 +1169,7 @@
     });
         
     // 👇 ADD THIS LINE RIGHT HERE so the checkout modal can save orders to Firebase:
-    window.bisriFirebase = { db, collection, addDoc, serverTimestamp };
+    window.bisriFirebase = { db, collection, doc, addDoc, setDoc, increment, serverTimestamp };
     // Listen to Real-Time Firestore Reviews
     if (db) {
       const q = query(collection(db, "reviews"), orderBy("createdAt", "desc"));
@@ -1165,7 +1184,23 @@
         renderProducts();
       });
     }
+// Listen to Real-Time Firestore Inventory
+    const stockByProduct = {};
+    window.stockByProduct = stockByProduct;
+    PRODUCTS.forEach((p) => {
+      stockByProduct[p.id] = p.stock !== undefined ? p.stock : 5;
+    });
 
+    if (db) {
+      onSnapshot(collection(db, "inventory"), (snapshot) => {
+        snapshot.forEach((docSnap) => {
+          if (docSnap.data().stock !== undefined) {
+            stockByProduct[docSnap.id] = docSnap.data().stock;
+          }
+        });
+        renderProducts();
+      });
+    }
     function renderProducts() {
       const grid = document.getElementById("productGrid");
       const filtered = PRODUCTS.filter((p) => {
@@ -1192,7 +1227,15 @@
                 </div>`
                   )
                   .join("");
-
+   
+     const qtyLeft = stockByProduct[p.id] ?? 5;
+     const isOut = qtyLeft <= 0;
+     const stockHtml = isOut
+       ? `<div class="stock-status stock-out">✕ Out of Stock</div>`
+       : qtyLeft <= 3
+       ? `<div class="stock-status stock-low">⚡ Only ${qtyLeft} left in stock — order soon!</div>`
+       : `<div class="stock-status stock-in">✓ In Stock (${qtyLeft} available)</div>`;
+          
           return `
           <article class="product-card">
             <div class="carousel-frame">
@@ -1209,13 +1252,14 @@
             <span class="badge-pill">${p.category}</span>
             <h3 class="prod-title">${p.title}</h3>
             <p class="prod-desc">${p.desc}</p>
-
+                                                           <-- stock  badge -->                             
+                               ${stockHtml}
+                               
             <div class="price-action-row">
               <span class="price-tag">RS ${p.price}</span>
               <div class="card-btns">
-                <button class="add-btn" data-add="${p.id}">Add</button>
-                <button type="button" class="buy-now-btn" onclick="openCheckout('${p.title.replace(/'/g, "\\'")}', ${p.price}, ${p.shipRegional || 50}, ${p.shipNational || 90}, ${Boolean(p.isHeavy)})">Buy Now</button>
-              </div>
+              <button class="add-btn ${isOut ? "btn-disabled" : ""}" data-add="${p.id}">Add</button>
+              <button type="button" class="buy-now-btn ${isOut ? "btn-disabled" : ""}" onclick="openCheckout('${p.title.replace(/'/g, "\\'")}', ${p.price}, ${p.shipRegional || 50}, ${p.shipNational || 90}, ${p.shipSpecial || 120})">Buy Now</button>              </div>
             </div>
 
             <div class="reviews-box">
@@ -1683,6 +1727,18 @@ async function saveOrderToFirebase(paymentId, customer) {
       status: 'Order Placed',
       createdAt: fb.serverTimestamp()
     });
+    
+    <-- Auto-reduce stock when an order is saved -->
+      
+    const matchedProd = PRODUCTS.find((item) => item.title === currentOrder.productName);
+      if (matchedProd && window.stockByProduct) {
+        const currentQty = window.stockByProduct[matchedProd.id] ?? 5;
+        await fb.setDoc(
+          fb.doc(fb.db, 'inventory', matchedProd.id),
+          { stock: Math.max(0, currentQty - 1) },
+          { merge: true }
+        );
+      }
 try {
   await emailjs.send("service_cfruft9", "template_cgygofr", {
     payment_id: paymentId,
