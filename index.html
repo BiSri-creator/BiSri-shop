@@ -945,6 +945,8 @@
         <button class="cat-chip" data-cat="DESK KEEPSAKES">DESK KEEPSAKES</button>
         <button class="cat-chip" data-cat="GIFT SETS">GIFT SETS</button>
         <button class="cat-chip" data-cat="WEDDING COLLECTION">WEDDING COLLECTION</button>
+        <button class="cat-chip" data-cat="JEWELRY">JEWELRY</button>
+        <button class="cat-chip" data-cat="HANDMADE CANDLES">HANDMADE CANDLES</button>
       </div>
 
       <svg class="wavy-divider" viewBox="0 0 600 14" preserveAspectRatio="none">
@@ -1150,6 +1152,36 @@
           `<svg viewBox="0 0 200 180"><circle cx="75" cy="95" r="30" fill="#FAF6EE" stroke="#7A0C16" stroke-width="4"/><circle cx="128" cy="95" r="30" fill="#E6C77A" stroke="#7A0C16" stroke-width="4"/></svg>`
         ]
       }
+   {
+       id: "jewelry-1",
+       category: "JEWELRY",
+       title: "Handcrafted Bengali Jewelry",
+       desc: "Traditional artisan statement piece.",
+       price: 499,
+       shipRegional: 50,
+       shipNational: 90,
+       isHeavy: false,
+       paymentLink: "https://rzp.io/l/REPLACE_WITH_YOUR_LINK",
+       slides: [
+      `<img src="./jewelry-1.jpg" alt="Handcrafted Bengali Jewelry" style="width:100%;height:100%;object-fit:cover;">`
+    ]
+  },
+  {
+    id: "handmade-candle-1",
+    category: "HANDMADE CANDLES",
+    title: "Handcrafted Scented Candle",
+    desc: "Hand-poured artisan soy wax candle.",
+    price: 299,
+    shipRegional: 50,
+    shipNational: 90,
+    isHeavy: false,
+    paymentLink: "https://rzp.io/l/REPLACE_WITH_YOUR_LINK",
+    slides: [
+      `<img src="./candle-1.jpg" alt="Handcrafted Scented Candle" style="width:100%;height:100%;object-fit:cover;">`
+      `<img src="./candle-2.jpg" alt="Handcrafted Scented Candle" style="width:100%;height:100%;object-fit:cover;">`
+    ]
+  }
+      
     ];
     window.PRODUCTS = PRODUCTS;
     // Initialize Firebase safely (falls back gracefully until you paste your keys)
